@@ -77,8 +77,19 @@ def convert_qp_to_bleh(input_path, output_dir=None):
         first_qua = yaml.safe_load(zf.read(qua_files[0]))
         audio_file = first_qua.get('AudioFile')
         image_file = first_qua.get('BackgroundFile')
-        audio_bytes = zf.read(audio_file) if audio_file and audio_file in names else None
-        image_bytes = zf.read(image_file) if image_file and image_file in names else None
+
+        if not audio_file or audio_file not in names:
+            print(f"Skipping {input_path}: missing audio file.")
+            return
+        if not audio_file.lower().endswith('.mp3'):
+            print(f"Skipping {input_path}: unsupported audio format ({audio_file}).")
+            return
+        if not image_file or image_file not in names:
+            print(f"Skipping {input_path}: missing image file.")
+            return
+
+        audio_bytes = zf.read(audio_file)
+        image_bytes = zf.read(image_file)
 
         for qua_path in qua_files:
             qua_data = yaml.safe_load(zf.read(qua_path))
@@ -100,8 +111,21 @@ def convert_folder_to_bleh(input_path, output_dir=None):
     out_dir = output_dir or os.path.dirname(os.path.abspath(input_path))
 
     first_qua = yaml.safe_load(open(os.path.join(input_path, qua_files[0]), 'r', encoding='utf-8'))
-    audio_bytes = read_file_bytes(os.path.join(input_path, first_qua.get('AudioFile')) if first_qua.get('AudioFile') else None)
-    image_bytes = read_file_bytes(os.path.join(input_path, first_qua.get('BackgroundFile')) if first_qua.get('BackgroundFile') else None)
+    audio_file = first_qua.get('AudioFile')
+    image_file = first_qua.get('BackgroundFile')
+
+    if not audio_file or not os.path.exists(os.path.join(input_path, audio_file)):
+        print(f"Skipping {input_path}: missing audio file.")
+        return
+    if not audio_file.lower().endswith('.mp3'):
+        print(f"Skipping {input_path}: unsupported audio format ({audio_file}).")
+        return
+    if not image_file or not os.path.exists(os.path.join(input_path, image_file)):
+        print(f"Skipping {input_path}: missing image file.")
+        return
+
+    audio_bytes = read_file_bytes(os.path.join(input_path, audio_file))
+    image_bytes = read_file_bytes(os.path.join(input_path, image_file))
 
     for qua_name in qua_files:
         qua_data = yaml.safe_load(open(os.path.join(input_path, qua_name), 'r', encoding='utf-8'))
